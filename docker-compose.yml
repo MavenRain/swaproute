@@ -1,0 +1,52 @@
+# docker-compose for the swaproute portfolio stack.
+#
+# Brings up three services:
+#   postgres: the database the api logs quotes to
+#   api:      the Rust axum backend (REST + WS)
+#   ui:       the compiled Elm frontend served by nginx
+#
+# The ui container simply serves static files; the browser talks
+# directly to http://127.0.0.1:3000 to reach the api, matching the
+# default `apiBase` baked into ui/index.html.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: swaproute
+      POSTGRES_PASSWORD: swaproute
+      POSTGRES_DB: swaproute
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U swaproute -d swaproute"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: crates/swaproute-api/Dockerfile
+    environment:
+      DATABASE_URL: postgres://swaproute:swaproute@postgres:5432/swaproute
+      SWAPROUTE_ADDR: 0.0.0.0:3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  ui:
+    build:
+      context: .
+      dockerfile: ui/Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+volumes:
+  postgres-data:

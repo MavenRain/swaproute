@@ -1,0 +1,59 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  rust:
+    name: cargo clippy + test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: swaproute
+          POSTGRES_PASSWORD: swaproute
+          POSTGRES_DB: swaproute
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U swaproute -d swaproute"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://swaproute:swaproute@localhost:5432/swaproute
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: clippy
+        run: cargo clippy --workspace --all-targets
+      - name: test (hermetic)
+        run: cargo test --workspace
+      - name: test (persist integration, requires DB)
+        run: cargo test -p swaproute-persist -- --ignored
+
+  elm:
+    name: elm make
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install elm
+        run: |
+          curl -fSL https://github.com/elm/compiler/releases/download/0.19.1/binary-for-linux-64-bit.gz -o elm.gz
+          gunzip elm.gz
+          chmod +x elm
+          sudo mv elm /usr/local/bin/elm
+      - name: elm make --optimize
+        working-directory: ui
+        run: elm make src/Main.elm --optimize --output=dist/main.js

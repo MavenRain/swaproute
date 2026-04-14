@@ -1,0 +1,13 @@
+[package]
+name = "swaproute-mock"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Mock pool factory and seed data for swaproute demos and tests"
+
+[dependencies]
+swaproute-domain = { path = "../swaproute-domain" }
+
+[lints]
+workspace = true

@@ -1,0 +1,15 @@
+[package]
+name = "swaproute-domain"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Pure domain types and AMM math for the swaproute routing engine"
+
+[dependencies]
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true
